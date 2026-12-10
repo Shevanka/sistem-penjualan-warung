@@ -1,0 +1,12 @@
+# Hasil kompilasi
+out/
+*.class
+sources.txt
+
+# OS dan editor
+desktop.ini
+Thumbs.db
+.DS_Store
+.idea/
+.vscode/
+*.iml

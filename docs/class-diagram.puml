@@ -1,0 +1,271 @@
+@startuml
+title Class Diagram - Sistem Penjualan Warung
+skinparam classAttributeIconSize 0
+skinparam dpi 160
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 12
+skinparam packageStyle rectangle
+skinparam nodesep 35
+skinparam ranksep 50
+skinparam class {
+  BackgroundColor #FBFCF5
+  BorderColor #2E5E3A
+  ArrowColor #333333
+}
+hide empty members
+
+package "warung.model" {
+  abstract class Barang {
+    - kode : String
+    - nama : String
+    - hargaBeli : int
+    - hargaJual : int
+    - stok : int
+    - stokMinimum : int
+    + {abstract} hitungHarga(jumlah : int) : int
+    + {abstract} hitungModal(jumlah : int) : int
+    + {abstract} getJenis() : String
+    + {abstract} getSatuan() : String
+    + validasiJumlah(jumlah : int) : void
+    + getInfoStok() : String
+    + getInfoHarga() : String
+    + cukup(jumlah : int) : boolean
+    + kurangiStok(jumlah : int) : void
+    + tambahStok(jumlah : int) : void
+    + isPerluKulakan() : boolean
+    + ubahHarga(beli : int, jual : int) : void
+  }
+  class BarangEceran {
+    + hitungHarga(jumlah : int) : int
+    + hitungModal(jumlah : int) : int
+  }
+  class BarangGrosir {
+    - minimalGrosir : int
+    - hargaGrosir : int
+    + hitungHarga(jumlah : int) : int
+    + hitungModal(jumlah : int) : int
+    + getInfoHarga() : String
+  }
+  class BarangTimbang {
+    + {static} MINIMAL_GRAM : int = 250
+    + {static} KELIPATAN_GRAM : int = 250
+    + hitungHarga(gram : int) : int
+    + hitungModal(gram : int) : int
+    + validasiJumlah(gram : int) : void
+    + getInfoStok() : String
+  }
+  abstract class Pelanggan {
+    - nama : String
+    + {abstract} bolehKasbon(nominal : int) : boolean
+    + {abstract} getPersenPotongan() : int
+    + {abstract} getKategori() : String
+  }
+  class PelangganUmum {
+    + bolehKasbon(nominal : int) : boolean
+    + getPersenPotongan() : int
+  }
+  class PelangganLangganan {
+    + {static} PERSEN_POTONGAN : int = 5
+    - noHp : String
+    - limitKasbon : int
+    - sisaUtang : int
+    - riwayatKasbon : List<CatatanKasbon>
+    + bolehKasbon(nominal : int) : boolean
+    + tambahUtang(nominal : int, ket : String) : void
+    + bayarUtang(nominal : int) : int
+    + getSisaLimit() : int
+  }
+  class CatatanKasbon {
+    - jenis : Jenis
+    - nominal : int
+    - keterangan : String
+    - sisaSetelahnya : int
+  }
+  class ItemKeranjang {
+    - jumlah : int
+    + getSubtotal() : int
+    + getModal() : int
+  }
+  class Transaksi {
+    - nomor : String
+    - keranjang : List<ItemKeranjang>
+    - status : Status
+    - waktu : LocalDateTime
+    + tambah(b : Barang, jumlah : int) : ItemKeranjang
+    + hapus(kode : String) : void
+    + getSubtotal() : int
+    + getPotongan() : int
+    + getTotal() : int
+    + getModal() : int
+    + getLaba() : int
+    + setDiskon(d : StrategiDiskon) : void
+    + selesaikan(m : MetodeBayar) : void
+  }
+  class Supplier {
+    - nama : String
+    - noHp : String
+  }
+  class PesananKulakan {
+    - nomor : String
+    - isi : Map<Barang, Integer>
+    + getTotalBiaya() : int
+    + cetak() : String
+  }
+}
+
+package "warung.diskon" {
+  interface StrategiDiskon <<Strategy>> {
+    + hitungPotongan(t : Transaksi) : int
+    + getNama() : String
+  }
+  class TanpaDiskon
+  class DiskonLangganan
+  class DiskonMinimalBelanja {
+    - minimalBelanja : int
+    - potongan : int
+  }
+}
+
+package "warung.pembayaran" {
+  interface MetodeBayar {
+    + bayar(t : Transaksi, total : int) : void
+    + getNama() : String
+    + getKeterangan() : String
+    + isUangMasuk() : boolean
+  }
+  class BayarTunai {
+    - uangDiterima : int
+    - kembalian : int
+  }
+  class BayarQris {
+    - referensi : String
+  }
+  class BayarKasbon {
+    - sisaUtangSetelahnya : int
+  }
+}
+
+package "warung.stok" {
+  interface StokListener <<Observer>> {
+    + stokMenipis(b : Barang) : void
+  }
+  class PeringatanStok {
+    - riwayat : List<String>
+  }
+  class DaftarKulakan {
+    - daftar : Set<Barang>
+    - nomorUrut : int
+    + hitungSaranJumlah(b : Barang) : int
+    + buatPesanan(s : Supplier) : PesananKulakan
+    + tandaiDiterima(p : PesananKulakan, inv : Inventori) : void
+  }
+}
+
+package "warung.service" {
+  class Inventori <<Singleton>> {
+    - {static} instance : Inventori
+    - daftarBarang : List<Barang>
+    - daftarListener : List<StokListener>
+    - Inventori()
+    + {static} getInstance() : Inventori
+    + kosongkan() : void
+    + tambahBarang(b : Barang) : void
+    + cari(kode : String) : Barang
+    + tambahListener(l : StokListener) : void
+    + kurangiStok(b : Barang, jumlah : int) : void
+    + terimaKulakan(p : PesananKulakan) : void
+  }
+  class Kasir {
+    - namaWarung : String
+    - daftarLangganan : List<PelangganLangganan>
+    - nomorUrut : int
+    + daftarkanLangganan(nama, hp, limit) : PelangganLangganan
+    + mulaiTransaksi(p : Pelanggan) : Transaksi
+    + tambahBarang(t : Transaksi, kode : String, jml : int) : ItemKeranjang
+    + bayar(t : Transaksi, d : StrategiDiskon, m : MetodeBayar) : Nota
+    + terimaCicilan(p : PelangganLangganan, nominal : int) : int
+    + getTotalKasbonBeredar() : int
+  }
+  class Nota {
+    - namaWarung : String
+    + cetak() : String
+  }
+  class LaporanHarian {
+    - daftarTransaksi : List<Transaksi>
+    - daftarKulakan : List<PesananKulakan>
+    - cicilanMasuk : int
+    + getOmzet() : int
+    + getLabaKotor() : int
+    + getPenjualanKasbon() : int
+    + getUangMasuk() : int
+    + getBiayaKulakan() : int
+    + getOmzetPerBarang() : Map<String, Integer>
+    + cetak() : String
+  }
+}
+
+package "warung.exception" {
+  class StokTidakCukupException
+  class PembayaranDitolakException
+}
+package "warung.util" {
+  class Rupiah <<utility>> {
+    + {static} format(n : long) : String
+    + {static} kg(gram : int) : String
+  }
+}
+package "warung.app" {
+  class Main {
+    - daftarSupplier : Supplier[]
+    + {static} main(args : String[]) : void
+  }
+}
+
+Barang <|-- BarangEceran
+Barang <|-- BarangGrosir
+Barang <|-- BarangTimbang
+Pelanggan <|-- PelangganUmum
+Pelanggan <|-- PelangganLangganan
+StrategiDiskon <|.. TanpaDiskon
+StrategiDiskon <|.. DiskonLangganan
+StrategiDiskon <|.. DiskonMinimalBelanja
+MetodeBayar <|.. BayarTunai
+MetodeBayar <|.. BayarQris
+MetodeBayar <|.. BayarKasbon
+StokListener <|.. PeringatanStok
+StokListener <|.. DaftarKulakan
+Exception <|-- StokTidakCukupException
+Exception <|-- PembayaranDitolakException
+
+Transaksi "1" *-- "1..*" ItemKeranjang : keranjang >
+PelangganLangganan "1" *-- "0..*" CatatanKasbon : riwayat >
+ItemKeranjang "*" --> "1" Barang
+Transaksi "*" --> "1" Pelanggan
+Transaksi --> StrategiDiskon
+Transaksi --> MetodeBayar
+PesananKulakan --> Supplier
+PesananKulakan o-- "1..*" Barang
+Inventori "1" o-- "0..*" Barang
+Inventori "1" o-- "0..*" StokListener : memberi tahu >
+DaftarKulakan o-- "0..*" Barang
+Kasir --> Inventori
+Kasir --> LaporanHarian
+Kasir "1" o-- "0..*" PelangganLangganan
+LaporanHarian o-- "0..*" Transaksi
+LaporanHarian o-- "0..*" PesananKulakan
+Nota --> Transaksi
+Main --> Kasir
+Main --> DaftarKulakan
+Main o-- "2" Supplier
+
+Kasir ..> StrategiDiskon : <<use>>
+Kasir ..> MetodeBayar : <<use>>
+Kasir ..> Nota : <<create>>
+DaftarKulakan ..> PesananKulakan : <<create>>
+DaftarKulakan ..> Inventori : <<use>>
+DiskonLangganan ..> Pelanggan : getPersenPotongan()
+BayarKasbon ..> PelangganLangganan : tambahUtang()
+Barang ..> StokTidakCukupException : <<throw>>
+MetodeBayar ..> PembayaranDitolakException : <<throw>>
+@enduml
