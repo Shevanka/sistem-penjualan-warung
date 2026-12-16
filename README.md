@@ -8,6 +8,10 @@ Aplikasi terminal untuk warung kelontong: penjualan dengan harga eceran/grosir/t
 
 Proyek UAS Praktikum Pemrograman Berorientasi Obyek, D4 Teknik Informatika PENS 2026. Harga dan stok adalah data simulasi.
 
+## Link YouTube
+
+https://www.youtube.com/@ShevankaKurniawan
+
 ## Alur bisnis
 
 | Alur | Isi |
