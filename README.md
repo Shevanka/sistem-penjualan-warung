@@ -10,7 +10,7 @@ Proyek UAS Praktikum Pemrograman Berorientasi Obyek, D4 Teknik Informatika PENS 
 
 ## Link YouTube
 
-https://www.youtube.com/@ShevankaKurniawan
+[https://www.youtube.com/@ShevankaKurniawan](https://youtu.be/L4EaRyxp1WE)
 
 ## Alur bisnis
 
